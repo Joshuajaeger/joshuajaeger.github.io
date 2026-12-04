@@ -176,7 +176,7 @@ defaults:
 # -----------------------------------------------------------------------------
 
 jekyll-minifier:
-  exclude: ['robots.txt']
+  exclude: ['robots.txt', 'lichtschranken/index.html', 'lichtschranken/**/*']
   uglifier_args:
     harmony: true
 

@@ -732,11 +732,10 @@ void main(){
   var SKIPS = 4;
   var SKIPS_TOUCH = 8;
   var QUESTION = "do you miss to play with me?";
-  var BEFORE_BOOM = 5e3;
-  var BREAK_MS = 2e3;
-  var GLITCH_MS = 1400;
-  var CYAN = "#00e5ff";
-  var PINK = "#ff2bd6";
+  var BEFORE_GLITCH = 5e3;
+  var GLITCHES_OUT = 3;
+  var GLITCHES_IN = 4;
+  var BLANK_MS = 3e3;
   var title = document.getElementById("t");
   var ORIGINAL = title.textContent ?? "";
   var swarm = null;
@@ -747,8 +746,6 @@ void main(){
         trigger: "land",
         touchLands: false,
         // on phones a touch is for dragging the flock, not landing it
-        tint: [CYAN, PINK],
-        tintStrength: 0,
         maxGrains: innerWidth < 700 ? 35e4 : 9e5
       });
     } catch (err) {
@@ -790,7 +787,6 @@ void main(){
   function startFlight() {
     hoverTimer = 0;
     if (!swarm || flying) return;
-    swarm.tint(0);
     swarm.fly();
     flying = true;
     flights++;
@@ -841,44 +837,61 @@ void main(){
     busyUntil = Date.now() + 900;
     landedAt = 0;
   }
-  function chromaGlitch() {
-    title.dataset.text = title.textContent ?? "";
-    title.classList.remove("zz");
-    void title.offsetWidth;
-    title.classList.add("zz");
-    busyUntil = Date.now() + GLITCH_MS + 300;
-    setTimeout(() => title.classList.remove("zz"), GLITCH_MS);
+  var rand = (a, b) => a + Math.random() * (b - a);
+  function glitchFrame() {
+    const st = title.style;
+    const top = rand(0, 60), slice = Math.random() < 0.3 ? 100 - top : rand(8, 100 - top);
+    st.setProperty("--cx", `${-rand(0.03, 0.13).toFixed(3)}em`);
+    st.setProperty("--cy", `${rand(-0.025, 0.025).toFixed(3)}em`);
+    st.setProperty("--c1", `${top.toFixed(0)}%`);
+    st.setProperty("--c2", `${(100 - top - slice).toFixed(0)}%`);
+    const ptop = rand(0, 60), pslice = Math.random() < 0.3 ? 100 - ptop : rand(8, 100 - ptop);
+    st.setProperty("--px", `${rand(0.03, 0.13).toFixed(3)}em`);
+    st.setProperty("--py", `${rand(-0.025, 0.025).toFixed(3)}em`);
+    st.setProperty("--p1", `${ptop.toFixed(0)}%`);
+    st.setProperty("--p2", `${(100 - ptop - pslice).toFixed(0)}%`);
+    st.setProperty("--mx", `${rand(-0.045, 0.045).toFixed(3)}em`);
+    st.setProperty("--sk", `${rand(-9, 9).toFixed(1)}deg`);
+    st.setProperty("--mo", Math.random() < 0.25 ? rand(0.2, 0.6).toFixed(2) : "1");
+    const y = rand(15, 80), h = rand(3, 12);
+    st.setProperty("--mclip", Math.random() < 0.55 ? `polygon(0 0,100% 0,100% ${y}%,0 ${y}%,0 ${y + h}%,100% ${y + h}%,100% 100%,0 100%)` : "none");
+  }
+  function chromaGlitch(bursts, done) {
+    title.dataset.text = title.firstChild?.textContent ?? title.textContent ?? "";
+    let n = 0;
+    const burst = () => {
+      title.classList.add("zz");
+      const frames = 3 + Math.floor(Math.random() * 4);
+      let f = 0;
+      const frame = () => {
+        glitchFrame();
+        if (++f < frames) {
+          setTimeout(frame, rand(30, 75));
+          return;
+        }
+        setTimeout(() => {
+          title.classList.remove("zz");
+          if (++n < bursts) setTimeout(burst, rand(140, 520));
+          else done?.();
+        }, rand(30, 70));
+      };
+      frame();
+    };
+    burst();
   }
   function ending() {
-    title.querySelector(".cur")?.remove();
-    const s = swarm;
-    const comeBack = () => {
+    busyUntil = Infinity;
+    chromaGlitch(GLITCHES_OUT, () => {
       title.style.visibility = "hidden";
-      resetRound(false);
-      busyUntil = Date.now() + BREAK_MS + GLITCH_MS + 300;
       setTimeout(() => {
+        resetRound(false);
         title.style.visibility = "";
-        chromaGlitch();
-      }, BREAK_MS);
-    };
-    if (!s) {
-      comeBack();
-      return;
-    }
-    s.tint(1);
-    s.fly();
-    flying = true;
-    const started = Date.now();
-    const tick = () => {
-      const t = s.flightTime(), late = Date.now() - started > 9e3;
-      if (t > 2.3 || t < 0 || late) {
-        comeBack();
-        s.stop();
-        return;
-      }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+        busyUntil = Infinity;
+        chromaGlitch(GLITCHES_IN, () => {
+          busyUntil = Date.now() + 600;
+        });
+      }, BLANK_MS);
+    });
   }
   function terminal() {
     terminalMode = true;
@@ -896,7 +909,7 @@ void main(){
         text.data += QUESTION[i++];
         setTimeout(type, 55 + Math.random() * 95);
       } else {
-        setTimeout(ending, BEFORE_BOOM);
+        setTimeout(ending, BEFORE_GLITCH);
       }
     };
     setTimeout(type, 1100);

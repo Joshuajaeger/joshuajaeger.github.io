@@ -12,8 +12,8 @@ import { createSwarm, type Swarm } from './swarm';
  * 3. Then the title turns shy and skips instantly away from the pointer (4 skips). On touch
  *    screens the 8th tap in a row makes the first skip, then every touch does (8 skips).
  * 4. After the skips it becomes a terminal and types a question. Five seconds later it
- *    implodes in cyan and neon pink, holds, and explodes straight off the screen. After
- *    two seconds of nothing the title returns with four cyan/pink chroma glitches.
+ *    glitches away in three cyan/pink chroma bursts. After three seconds of blank screen
+ *    the title glitches back in with four bursts.
  * 5. The game starts over.
  */
 
@@ -35,15 +35,13 @@ const SKIPS = 4;
 const SKIPS_TOUCH = 8;
 /** The question the terminal types. */
 const QUESTION = 'do you miss to play with me?';
-/** Wait after typing before the ending, in ms. */
-const BEFORE_BOOM = 5_000;
-/** Empty screen between the explosion and the title coming back, in ms. */
-const BREAK_MS = 2_000;
-/** Length of the cyan/pink chroma glitch on the title, in ms (match .zz in styles.css). */
-const GLITCH_MS = 1_400;
-/** Accent colours for the ending. */
-const CYAN = '#00e5ff';
-const PINK = '#ff2bd6';
+/** Wait after the question is typed before it glitches away, in ms. */
+const BEFORE_GLITCH = 5_000;
+/** Chroma glitch bursts as the question disappears, and as the title comes back. */
+const GLITCHES_OUT = 3;
+const GLITCHES_IN = 4;
+/** Blank screen between the question vanishing and the title coming back, in ms. */
+const BLANK_MS = 3_000;
 
 // ---------------------------------------------------------------- setup
 
@@ -57,8 +55,6 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       targets: title,
       trigger: 'land',
       touchLands: false, // on phones a touch is for dragging the flock, not landing it
-      tint: [CYAN, PINK],
-      tintStrength: 0,
       maxGrains: innerWidth < 700 ? 350_000 : 900_000,
     });
   } catch (err) {
@@ -105,7 +101,6 @@ function landed(): void {
 function startFlight(): void {
   hoverTimer = 0;
   if (!swarm || flying) return;
-  swarm.tint(0); // ordinary flights are always black
   swarm.fly();
   flying = true;
   flights++;
@@ -147,48 +142,72 @@ function resetRound(fadeIn = true): void {
   landedAt = 0;
 }
 
-/**
- * Neon chroma glitch on the real title: cyan and pink copies tear off sideways in three
- * short bursts ("zzz zzz zzz"), then it settles. The look is the .zz class in styles.css.
- */
-function chromaGlitch(): void {
-  title.dataset.text = title.textContent ?? '';
-  title.classList.remove('zz');
-  void title.offsetWidth; // restart the animation
-  title.classList.add('zz');
-  busyUntil = Date.now() + GLITCH_MS + 300;
-  setTimeout(() => title.classList.remove('zz'), GLITCH_MS);
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+
+/** One random frame of the glitch: where the cyan and pink copies tear to, and how the text jolts. */
+function glitchFrame(): void {
+  const st = title.style;
+  const top = rand(0, 60), slice = Math.random() < 0.3 ? 100 - top : rand(8, 100 - top);
+  st.setProperty('--cx', `${-rand(0.03, 0.13).toFixed(3)}em`);
+  st.setProperty('--cy', `${rand(-0.025, 0.025).toFixed(3)}em`);
+  st.setProperty('--c1', `${top.toFixed(0)}%`);
+  st.setProperty('--c2', `${(100 - top - slice).toFixed(0)}%`);
+  const ptop = rand(0, 60), pslice = Math.random() < 0.3 ? 100 - ptop : rand(8, 100 - ptop);
+  st.setProperty('--px', `${rand(0.03, 0.13).toFixed(3)}em`);
+  st.setProperty('--py', `${rand(-0.025, 0.025).toFixed(3)}em`);
+  st.setProperty('--p1', `${ptop.toFixed(0)}%`);
+  st.setProperty('--p2', `${(100 - ptop - pslice).toFixed(0)}%`);
+  st.setProperty('--mx', `${rand(-0.045, 0.045).toFixed(3)}em`);
+  st.setProperty('--sk', `${rand(-9, 9).toFixed(1)}deg`);
+  st.setProperty('--mo', Math.random() < 0.25 ? rand(0.2, 0.6).toFixed(2) : '1');
+  // sometimes a horizontal band of the black text drops out
+  const y = rand(15, 80), h = rand(3, 12);
+  st.setProperty('--mclip', Math.random() < 0.55
+    ? `polygon(0 0,100% 0,100% ${y}%,0 ${y}%,0 ${y + h}%,100% ${y + h}%,100% 100%,0 100%)`
+    : 'none');
 }
 
 /**
- * The ending: the question implodes into its centre, holds there trembling, then BAM - the
- * particles shoot straight out past the edges and are gone. Two seconds of empty screen,
- * then the title comes back with four cyan/pink chroma glitches.
+ * Neon chroma glitch: `bursts` short, random bursts in which cyan and pink copies of the
+ * text tear off sideways in slices and the black text jolts ("zzz zzz zzz").
+ * The look is the .zz class in styles.css; every frame is randomised here.
+ */
+function chromaGlitch(bursts: number, done?: () => void): void {
+  title.dataset.text = title.firstChild?.textContent ?? title.textContent ?? '';
+  let n = 0;
+  const burst = () => {
+    title.classList.add('zz');
+    const frames = 3 + Math.floor(Math.random() * 4);
+    let f = 0;
+    const frame = () => {
+      glitchFrame();
+      if (++f < frames) { setTimeout(frame, rand(30, 75)); return; }
+      setTimeout(() => {
+        title.classList.remove('zz');
+        if (++n < bursts) setTimeout(burst, rand(140, 520));
+        else done?.();
+      }, rand(30, 70));
+    };
+    frame();
+  };
+  burst();
+}
+
+/**
+ * The ending: a while after the question is typed it glitches 3 times and is gone. Three
+ * seconds of blank screen, then the title glitches back in with 4 bursts and settles.
  */
 function ending(): void {
-  title.querySelector('.cur')?.remove();
-  const s = swarm;
-  const comeBack = () => {
+  busyUntil = Infinity;
+  chromaGlitch(GLITCHES_OUT, () => {
     title.style.visibility = 'hidden';
-    resetRound(false);
-    busyUntil = Date.now() + BREAK_MS + GLITCH_MS + 300;
-    setTimeout(() => { title.style.visibility = ''; chromaGlitch(); }, BREAK_MS);
-  };
-  if (!s) { comeBack(); return; }
-  s.tint(1); // cyan and pink, with the implode/explode motion
-  s.fly();
-  flying = true;
-  const started = Date.now();
-  const tick = () => {
-    const t = s.flightTime(), late = Date.now() - started > 9_000;
-    if (t > 2.3 || t < 0 || late) { // everything has flown off the screen
-      comeBack();
-      s.stop();
-      return;
-    }
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
+    setTimeout(() => {
+      resetRound(false);
+      title.style.visibility = '';
+      busyUntil = Infinity;
+      chromaGlitch(GLITCHES_IN, () => { busyUntil = Date.now() + 600; });
+    }, BLANK_MS);
+  });
 }
 
 function terminal(): void {
@@ -207,7 +226,7 @@ function terminal(): void {
       text.data += QUESTION[i++];
       setTimeout(type, 55 + Math.random() * 95);
     } else {
-      setTimeout(ending, BEFORE_BOOM);
+      setTimeout(ending, BEFORE_GLITCH);
     }
   };
   setTimeout(type, 1100);

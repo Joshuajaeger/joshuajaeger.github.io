@@ -50,12 +50,11 @@ The game's settings are at the top of `src/game.ts`:
 | `laterFlight()` | 5–20 s | Length of later flights |
 | `SKIPS` / `SKIPS_TOUCH` | `4` / `8` | Skips away before the terminal (mouse / touch screen) |
 | `QUESTION` | `do you miss to play with me?` | What the terminal types |
-| `BEFORE_BOOM` | `5000` | Pause after typing before the ending (ms) |
-| `BREAK_MS` | `2000` | Empty screen after the explosion before the title returns (ms) |
-| `GLITCH_MS` | `1400` | Length of the cyan/pink chroma glitch on the title (ms); the look is `.zz` in `styles.css` |
-| `CYAN`, `PINK` | `#00e5ff`, `#ff2bd6` | Vortex colours |
+| `BEFORE_GLITCH` | `5000` | Pause after the question is typed before it glitches away (ms) |
+| `GLITCHES_OUT` / `GLITCHES_IN` | `3` / `4` | Chroma glitch bursts as the question leaves / the title returns |
+| `BLANK_MS` | `3000` | Blank screen between them (ms) |
 
-Page colours are CSS variables at the top of `styles.css` (`--bg`, `--ink`, `--cyan`, `--pink`).
+Page and glitch colours are CSS variables at the top of `styles.css` (`--bg`, `--ink`, `--cyan`, `--pink`).
 
 ## Using the swarm on another page
 

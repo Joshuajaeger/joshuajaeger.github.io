@@ -69,9 +69,14 @@ h1 {
 }
 @keyframes blink { 50% { opacity: 0; } }
 
-/* Neon chroma glitch: cyan and pink copies of the title tear off sideways in four bursts
-   over 1.4 s; keep GLITCH_MS in src/game.ts in step with the duration. */
-#t.zz { position: relative; animation: zz-main 1.4s steps(1, end) both; }
+/* Neon chroma glitch: while .zz is on, cyan and pink copies of the text tear off sideways
+   in slices and the black text jolts. src/game.ts sets new random values every few frames. */
+#t.zz {
+  position: relative;
+  transform: translate(var(--mx, 0), 0) skewX(var(--sk, 0deg));
+  clip-path: var(--mclip, none);
+  opacity: var(--mo, 1);
+}
 #t.zz::before,
 #t.zz::after {
   content: attr(data-text);
@@ -80,76 +85,16 @@ h1 {
   padding: inherit;
   pointer-events: none;
   mix-blend-mode: multiply;
-  opacity: 0;
 }
-#t.zz::before { color: var(--cyan); animation: zz-cyan 1.4s steps(1, end) both; }
-#t.zz::after  { color: var(--pink); animation: zz-pink 1.4s steps(1, end) both; }
-
-@keyframes zz-cyan {
-  0% { opacity: 1; transform: translate(-0.07em, 0em); clip-path: inset(0 0 58% 0); }
-  2.5% { opacity: 1; transform: translate(-0.03em, 0.01em); clip-path: inset(40% 0 22% 0); }
-  5% { opacity: 1; transform: translate(-0.09em, 0em); clip-path: inset(70% 0 0 0); }
-  7.5% { opacity: 1; transform: translate(-0.04em, 0em); clip-path: inset(0 0 0 0); }
-  10% { opacity: 0; }
-  24% { opacity: 1; transform: translate(-0.07em, 0em); clip-path: inset(0 0 58% 0); }
-  26.5% { opacity: 1; transform: translate(-0.03em, 0.01em); clip-path: inset(40% 0 22% 0); }
-  29% { opacity: 1; transform: translate(-0.09em, 0em); clip-path: inset(70% 0 0 0); }
-  31.5% { opacity: 1; transform: translate(-0.04em, 0em); clip-path: inset(0 0 0 0); }
-  34% { opacity: 0; }
-  48% { opacity: 1; transform: translate(-0.07em, 0em); clip-path: inset(0 0 58% 0); }
-  50.5% { opacity: 1; transform: translate(-0.03em, 0.01em); clip-path: inset(40% 0 22% 0); }
-  53% { opacity: 1; transform: translate(-0.09em, 0em); clip-path: inset(70% 0 0 0); }
-  55.5% { opacity: 1; transform: translate(-0.04em, 0em); clip-path: inset(0 0 0 0); }
-  58% { opacity: 0; }
-  72% { opacity: 1; transform: translate(-0.07em, 0em); clip-path: inset(0 0 58% 0); }
-  74.5% { opacity: 1; transform: translate(-0.03em, 0.01em); clip-path: inset(40% 0 22% 0); }
-  77% { opacity: 1; transform: translate(-0.09em, 0em); clip-path: inset(70% 0 0 0); }
-  79.5% { opacity: 1; transform: translate(-0.04em, 0em); clip-path: inset(0 0 0 0); }
-  82% { opacity: 0; }
-  100% { opacity: 0; transform: none; clip-path: none; }
+#t.zz::before {
+  color: var(--cyan);
+  transform: translate(var(--cx, -.06em), var(--cy, 0));
+  clip-path: inset(var(--c1, 0) 0 var(--c2, 0) 0);
 }
-@keyframes zz-pink {
-  0% { opacity: 1; transform: translate(0.07em, 0em); clip-path: inset(45% 0 0 0); }
-  2.5% { opacity: 1; transform: translate(0.1em, -0.01em); clip-path: inset(0 0 62% 0); }
-  5% { opacity: 1; transform: translate(0.04em, 0em); clip-path: inset(25% 0 40% 0); }
-  7.5% { opacity: 1; transform: translate(0.06em, 0em); clip-path: inset(0 0 0 0); }
-  10% { opacity: 0; }
-  24% { opacity: 1; transform: translate(0.07em, 0em); clip-path: inset(45% 0 0 0); }
-  26.5% { opacity: 1; transform: translate(0.1em, -0.01em); clip-path: inset(0 0 62% 0); }
-  29% { opacity: 1; transform: translate(0.04em, 0em); clip-path: inset(25% 0 40% 0); }
-  31.5% { opacity: 1; transform: translate(0.06em, 0em); clip-path: inset(0 0 0 0); }
-  34% { opacity: 0; }
-  48% { opacity: 1; transform: translate(0.07em, 0em); clip-path: inset(45% 0 0 0); }
-  50.5% { opacity: 1; transform: translate(0.1em, -0.01em); clip-path: inset(0 0 62% 0); }
-  53% { opacity: 1; transform: translate(0.04em, 0em); clip-path: inset(25% 0 40% 0); }
-  55.5% { opacity: 1; transform: translate(0.06em, 0em); clip-path: inset(0 0 0 0); }
-  58% { opacity: 0; }
-  72% { opacity: 1; transform: translate(0.07em, 0em); clip-path: inset(45% 0 0 0); }
-  74.5% { opacity: 1; transform: translate(0.1em, -0.01em); clip-path: inset(0 0 62% 0); }
-  77% { opacity: 1; transform: translate(0.04em, 0em); clip-path: inset(25% 0 40% 0); }
-  79.5% { opacity: 1; transform: translate(0.06em, 0em); clip-path: inset(0 0 0 0); }
-  82% { opacity: 0; }
-  100% { opacity: 0; transform: none; clip-path: none; }
-}
-/* the black text itself jolts, flickers and its slices skip sideways during each burst */
-@keyframes zz-main {
-  0% { opacity: 1; transform: translate(.02em, 0) skewX(-6deg); clip-path: polygon(0 0,100% 0,100% 38%,0 38%,0 44%,100% 44%,100% 100%,0 100%); }
-  3% { transform: translate(-.03em, 0) skewX(4deg); clip-path: polygon(0 0,100% 0,100% 62%,0 62%,0 67%,100% 67%,100% 100%,0 100%); }
-  6% { opacity: .35; transform: translate(.015em, 0); clip-path: inset(0 0 0 0); }
-  9% { opacity: 1; transform: none; }
-  24% { opacity: 1; transform: translate(.02em, 0) skewX(-6deg); clip-path: polygon(0 0,100% 0,100% 38%,0 38%,0 44%,100% 44%,100% 100%,0 100%); }
-  27% { transform: translate(-.03em, 0) skewX(4deg); clip-path: polygon(0 0,100% 0,100% 62%,0 62%,0 67%,100% 67%,100% 100%,0 100%); }
-  30% { opacity: .35; transform: translate(.015em, 0); clip-path: inset(0 0 0 0); }
-  33% { opacity: 1; transform: none; }
-  48% { opacity: 1; transform: translate(.02em, 0) skewX(-6deg); clip-path: polygon(0 0,100% 0,100% 38%,0 38%,0 44%,100% 44%,100% 100%,0 100%); }
-  51% { transform: translate(-.03em, 0) skewX(4deg); clip-path: polygon(0 0,100% 0,100% 62%,0 62%,0 67%,100% 67%,100% 100%,0 100%); }
-  54% { opacity: .35; transform: translate(.015em, 0); clip-path: inset(0 0 0 0); }
-  57% { opacity: 1; transform: none; }
-  72% { opacity: 1; transform: translate(.02em, 0) skewX(-6deg); clip-path: polygon(0 0,100% 0,100% 38%,0 38%,0 44%,100% 44%,100% 100%,0 100%); }
-  75% { transform: translate(-.03em, 0) skewX(4deg); clip-path: polygon(0 0,100% 0,100% 62%,0 62%,0 67%,100% 67%,100% 100%,0 100%); }
-  78% { opacity: .35; transform: translate(.015em, 0); clip-path: inset(0 0 0 0); }
-  81% { opacity: 1; transform: none; }
-  100% { opacity: 1; transform: none; clip-path: none; }
+#t.zz::after {
+  color: var(--pink);
+  transform: translate(var(--px, .06em), var(--py, 0));
+  clip-path: inset(var(--p1, 0) 0 var(--p2, 0) 0);
 }
 
 @media (prefers-reduced-motion: reduce) {

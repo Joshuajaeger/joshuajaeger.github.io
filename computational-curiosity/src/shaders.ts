@@ -141,7 +141,7 @@ void main(){
   float wr=clamp(o.w-1.,0.,1.); float fl=smoothstep(0.02,0.5,o.w);
   float size=uCell*uPx*mix(1.0,mix(1.0,mix(0.42+0.75*r.x*r.x,1.38+0.3*r.x,wr)*pow(s,1.6),fl),air);
   float al=away*mix(1.0,mix(1.0,0.82,fl),air);float tb=uTint*air*fl;al*=1.+1.8*tb;
-  size*=1.+(0.5*r.y-0.25)*air*(1.-wr);size*=1.+0.6*tb;
+  size*=1.+(0.5*r.y-0.25)*air*(1.-wr);
   if(size<1.5){al*=size*size/2.25;size=1.5;}
   vec3 v=texelFetch(uVel,tc,0).xyz;
   vec2 sv=v.xy*s+(P.xy-uSize*0.5)*s*s*v.z/uD; float sp=length(sv);

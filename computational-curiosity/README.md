@@ -43,11 +43,11 @@ The game's settings are at the top of `src/game.ts`:
 | Setting | Default | What it does |
 |---|---|---|
 | `HOVER_WAIT` | `[10000, 5000, 5000, 2000]` | Hover needed before each of the 4 flights (ms) |
-| `TAPS` | `[3, 2, 2, 1]` | On touch screens: taps on the title before each flight |
+| `TAPS` | `[4, 5, 5, 4]` | On touch screens: taps on the title before each flight |
 | `TAP_GAP` | `1500` | Taps further apart than this (ms) start counting again |
 | `FIRST_FLIGHT` | `10000` | Length of the first flight (ms) |
 | `laterFlight()` | 5–20 s | Length of later flights |
-| `SKIPS` | `4` | Skips away from the pointer before the terminal |
+| `SKIPS` / `SKIPS_TOUCH` | `4` / `8` | Skips away before the terminal (mouse / touch screen) |
 | `QUESTION` | `do you miss to play with me?` | What the terminal types |
 | `BEFORE_BOOM` | `5000` | Pause after typing before the vortex (ms) |
 | `CYAN`, `PINK` | `#00e5ff`, `#ff2bd6` | Vortex colours |

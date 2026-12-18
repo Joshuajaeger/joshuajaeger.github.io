@@ -7,10 +7,10 @@ import { createSwarm, type Swarm } from './swarm';
  * 2. Rest the pointer on the title to send it flying as a black flock. The hover needed
  *    before each of the four flights is 10, 5, 5, then 2 seconds. A flight lasts 10 s the
  *    first time, then 5-20 s; a click on empty space lands it early.
- *    On touch screens: tap the title 3, 2, 2, then 1 times instead; while it flies, drag a
+ *    On touch screens: tap the title 4, 5, 5, then 4 times instead; while it flies, drag a
  *    finger and the flock follows (touches don't land it, it lands on its own).
  * 3. After four flights the title turns shy and skips instantly away from the pointer
- *    (or from a finger touching it).
+ *    (or from a finger touching it: 8 skips on touch screens, 4 with a mouse).
  * 4. After four skips it becomes a terminal and types a question. Five seconds later it
  *    spirals into a cyan and neon-pink vortex, explodes, and fades into nothing.
  * 5. The title fades back in and the game starts over.
@@ -21,14 +21,15 @@ import { createSwarm, type Swarm } from './swarm';
 /** Hover needed before each of the four flights, in ms. */
 const HOVER_WAIT = [10_000, 5_000, 5_000, 2_000];
 /** Touch screens: taps on the title needed before each of the four flights. */
-const TAPS = [3, 2, 2, 1];
+const TAPS = [4, 5, 5, 4];
 /** Taps further apart than this (ms) start counting again. */
 const TAP_GAP = 1_500;
 /** First flight length, then a random length for the later ones, in ms. */
 const FIRST_FLIGHT = 10_000;
 const laterFlight = () => 5_000 + Math.random() * 15_000;
-/** Skips away from the pointer before the terminal appears. */
+/** Skips away from the pointer before the terminal appears (mouse / touch screen). */
 const SKIPS = 4;
+const SKIPS_TOUCH = 8;
 /** The question the terminal types. */
 const QUESTION = 'do you miss to play with me?';
 /** Wait after typing before the vortex, in ms. */
@@ -199,7 +200,7 @@ function onPointer(e: PointerEvent): void {
     if (now - landedAt > 4_500 && now - lastSkip > 150) {
       lastSkip = now;
       skipAway(e.clientX, e.clientY);
-      if (++skips >= SKIPS) { terminalMode = true; setTimeout(terminal, 700); }
+      if (++skips >= (e.pointerType === 'mouse' ? SKIPS : SKIPS_TOUCH)) { terminalMode = true; setTimeout(terminal, 700); }
     }
     return;
   }

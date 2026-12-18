@@ -133,7 +133,7 @@ void main(){
   float wr=clamp(o.w-1.,0.,1.); float fl=smoothstep(0.02,0.5,o.w);
   float size=uCell*uPx*mix(1.0,mix(1.0,mix(0.42+0.75*r.x*r.x,1.38+0.3*r.x,wr)*pow(s,1.6),fl),air);
   float al=away*mix(1.0,mix(1.0,0.82,fl),air);float tb=uTint*air*fl;al*=1.+1.8*tb;
-  size*=1.+(0.5*r.y-0.25)*air*(1.-wr);size*=1.+0.6*tb;
+  size*=1.+(0.5*r.y-0.25)*air*(1.-wr);
   if(size<1.5){al*=size*size/2.25;size=1.5;}
   vec3 v=texelFetch(uVel,tc,0).xyz;
   vec2 sv=v.xy*s+(P.xy-uSize*0.5)*s*s*v.z/uD; float sp=length(sv);
@@ -727,11 +727,12 @@ void main(){
 
   // src/game.ts
   var HOVER_WAIT = [1e4, 5e3, 5e3, 2e3];
-  var TAPS = [3, 2, 2, 1];
+  var TAPS = [4, 5, 5, 4];
   var TAP_GAP = 1500;
   var FIRST_FLIGHT = 1e4;
   var laterFlight = () => 5e3 + Math.random() * 15e3;
   var SKIPS = 4;
+  var SKIPS_TOUCH = 8;
   var QUESTION = "do you miss to play with me?";
   var BEFORE_BOOM = 5e3;
   var CYAN = "#00e5ff";
@@ -908,7 +909,7 @@ void main(){
       if (now - landedAt > 4500 && now - lastSkip > 150) {
         lastSkip = now;
         skipAway(e.clientX, e.clientY);
-        if (++skips >= SKIPS) {
+        if (++skips >= (e.pointerType === "mouse" ? SKIPS : SKIPS_TOUCH)) {
           terminalMode = true;
           setTimeout(terminal, 700);
         }

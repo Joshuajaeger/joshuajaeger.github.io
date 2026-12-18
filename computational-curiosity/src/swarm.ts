@@ -49,8 +49,9 @@ export interface Swarm {
   fly(from?: Element): void;
   land(): void;
   /**
-   * 0..1: how strongly the next flights take the tint colours. Above 0, a flight also opens
-   * with the vortex: the grains spiral into a knot, tremble, and explode outward.
+   * 0..1: how strongly the next flights take the tint colours. Above 0, a flight becomes the
+   * glitch: grains implode into the centre, explode out to the edges, hang there, and snap
+   * back into the letters (about 2 s; call stop() after that).
    */
   tint(strength: number): void;
   /** End any flight at once: grains vanish, the real text shows again. */

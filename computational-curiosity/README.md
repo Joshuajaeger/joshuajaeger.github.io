@@ -22,7 +22,7 @@ switched on, the page simply shows the title. The font loads from Google Fonts.
 index.html        the page
 styles.css        colours, title, terminal look
 src/
-  game.ts         the game: hover timings, shy skips, terminal, vortex, restart
+  game.ts         the game: hover timings, shy skips, terminal, glitch ending, restart
   swarm.ts        the particle engine (reusable on other pages)
   shaders.ts      the GLSL shaders the engine runs on the GPU
 js/site.js        built from src/ — the one script the page loads
@@ -49,7 +49,7 @@ The game's settings are at the top of `src/game.ts`:
 | `laterFlight()` | 5–20 s | Length of later flights |
 | `SKIPS` / `SKIPS_TOUCH` | `4` / `8` | Skips away before the terminal (mouse / touch screen) |
 | `QUESTION` | `do you miss to play with me?` | What the terminal types |
-| `BEFORE_BOOM` | `5000` | Pause after typing before the vortex (ms) |
+| `BEFORE_BOOM` | `5000` | Pause after typing before the ending glitch (ms) |
 | `CYAN`, `PINK` | `#00e5ff`, `#ff2bd6` | Vortex colours |
 
 Page colours are CSS variables at the top of `styles.css` (`--bg`, `--ink`, `--cyan`, `--pink`).
@@ -64,7 +64,7 @@ const swarm = createSwarm({
   trigger: 'click',         // 'click' fly/land on empty-space clicks, 'land' only lands, 'none'
   intro: true,              // gather out of scattered particles on load
   tint: ['#00e5ff', '#ff2bd6'],
-  tintStrength: 0,          // 0 = black flights; swarm.tint(1) for colour + vortex
+  tintStrength: 0,          // 0 = black flights; swarm.tint(1) for colour + implode/explode
 });
 
 swarm?.fly();  swarm?.land();  swarm?.tint(1);  swarm?.stop();  swarm?.destroy();

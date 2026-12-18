@@ -77,20 +77,21 @@ void main(){
   vec3 a=mix(aH,aF,f);
   float lift=f*(1.-f)*4.;
   a+=lift*((r2-0.5)*vec3(2400.,2000.,3200.)+vec3(0.,-1300.,900.));
-  if(uBoom>=0.){float T0=1.2,T1=1.5;vec3 C=vec3(uOrigin,0.);vec3 D=P-C;float dl=max(length(D),1.);vec3 dir=D/dl;
-    vec3 tg=normalize(vec3(-dir.y,dir.x,0.)+1e-4);
-    float g=smoothstep(0.,T0,uBoom);g*=g;
-    float rr=(8.+30.*r.x)+420.*(1.-g)*(0.35+0.65*r.y);
-    float trem=smoothstep(T0-0.1,T0,uBoom);
-    rr*=1.+trem*0.45*sin(uBoom*95.+r.x*40.);
-    float sw=(250.+2600.*g)*(0.6+0.4*r.z)*(1.-trem*0.7);
-    float k=30.+170.*g;
-    vec3 ai=(C+dir*rr-P)*k+(tg*sw-v)*9.;
-    float imp=1.-smoothstep(T1-0.03,T1+0.06,uBoom);
-    a=mix(a,ai,imp);
-    float ex=smoothstep(T1,T1+0.05,uBoom)*(1.-smoothstep(T1+0.1,T1+0.3,uBoom));
-    vec3 bd=normalize(vec3(r2.x-0.5,r2.y-0.5,(r2.z-0.5)*0.7)+dir*0.2);
-    a+=bd*ex*(34000.+34000.*r.y);}
+  // ending glitch: implode straight in, explode straight out, hang while the colours
+  // flicker (done in the page script), then snap back into the letters
+  if(uBoom>=0.){vec3 C=vec3(uOrigin,0.);vec3 D=P-C;float dl=max(length(D),1.);vec3 dir=D/dl;
+    float b=uBoom;
+    if(b<0.55){float g=smoothstep(0.,0.55,b);float k=30.+260.*g*g;
+      a=(C+dir*(4.+22.*r.x)-P)*k-2.*sqrt(k)*v;}
+    else if(b<1.45){
+      // straight out along each grain's own direction, stopping near the screen edge
+      vec2 od=normalize(dir.xy+(r2.xy-0.5)*0.2+1e-4);
+      float ex=od.x>0.?(uSize.x-C.x)/od.x:C.x/max(-od.x,1e-4);
+      float ey=od.y>0.?(uSize.y-C.y)/od.y:C.y/max(-od.y,1e-4);
+      vec3 T=vec3(C.xy+od*min(ex,ey)*(0.72+0.24*r.y),(r2.z-0.5)*uD*0.15);
+      float k=mix(900.,160.,smoothstep(0.55,0.75,b));
+      a=(T-P)*k-2.*sqrt(k)*v;}
+    else {float k=260.;a=-o*k-2.*sqrt(k)*v;}}
   v+=a*uDt; float sp=length(v); float cap=uBoom>=0.?4400.:2600.; if(sp>cap) v*=cap/sp;
   o+=v*uDt;
   if(f<0.002&&length(o)<1.1&&wait<=0.){o=vec3(0.);v=vec3(0.);}
@@ -821,15 +822,17 @@ void main(){
     const [x, y] = pick ?? farthest;
     moveTitle(x - baseX, y - baseY);
   }
-  function resetRound() {
+  function resetRound(fadeIn = true) {
     title.classList.remove("term");
     title.textContent = ORIGINAL;
     moveTitle(0, 0);
-    title.style.opacity = "0";
-    title.style.transition = "opacity .8s";
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      title.style.opacity = "1";
-    }));
+    if (fadeIn) {
+      title.style.opacity = "0";
+      title.style.transition = "opacity .8s";
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        title.style.opacity = "1";
+      }));
+    }
     flying = false;
     flights = 0;
     skips = 0;
@@ -839,7 +842,8 @@ void main(){
     busyUntil = Date.now() + 900;
     landedAt = 0;
   }
-  function vortex() {
+  var FLICKER_OFF = [[1, 1.06], [1.14, 1.19], [1.27, 1.32]];
+  function glitch() {
     title.querySelector(".cur")?.remove();
     const s = swarm;
     if (!s) {
@@ -851,25 +855,27 @@ void main(){
     flying = true;
     const canvas = [...document.querySelectorAll("body > canvas")].pop();
     const started = Date.now();
-    let fading = false;
+    let swapped = false;
     const tick = () => {
       const t = s.flightTime(), late = Date.now() - started > 9e3;
-      if (!fading && (t > 1.7 || late)) {
-        fading = true;
-        if (canvas) {
-          canvas.style.transition = "opacity .9s";
-          canvas.style.opacity = "0";
-        }
+      if (!swapped && t > 0.62) {
+        swapped = true;
+        title.classList.remove("term");
+        title.textContent = ORIGINAL;
+        s.refresh();
       }
-      if (fading && (t > 2.75 || t < 0 || late)) {
-        resetRound();
+      if (canvas) {
+        const off = FLICKER_OFF.some(([a, b]) => t >= a && t < b);
+        canvas.style.opacity = off ? "0" : "";
+        canvas.style.transform = off || t > 0.98 && t < 1.34 && Math.random() < 0.35 ? `translate(${(Math.random() - 0.5) * 14}px, ${(Math.random() - 0.5) * 6}px)` : "";
+      }
+      if (t > 1.95 || t < 0 || late) {
+        if (canvas) {
+          canvas.style.opacity = "";
+          canvas.style.transform = "";
+        }
+        resetRound(false);
         s.stop();
-        setTimeout(() => {
-          if (canvas) {
-            canvas.style.transition = "none";
-            canvas.style.opacity = "";
-          }
-        }, 120);
         return;
       }
       requestAnimationFrame(tick);
@@ -892,7 +898,7 @@ void main(){
         text.data += QUESTION[i++];
         setTimeout(type, 55 + Math.random() * 95);
       } else {
-        setTimeout(vortex, BEFORE_BOOM);
+        setTimeout(glitch, BEFORE_BOOM);
       }
     };
     setTimeout(type, 1100);

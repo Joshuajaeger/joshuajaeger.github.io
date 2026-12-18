@@ -81,20 +81,21 @@ void main(){
   vec3 a=mix(aH,aF,f);
   float lift=f*(1.-f)*4.;
   a+=lift*((r2-0.5)*vec3(2400.,2000.,3200.)+vec3(0.,-1300.,900.));
-  if(uBoom>=0.){float T0=1.2,T1=1.5;vec3 C=vec3(uOrigin,0.);vec3 D=P-C;float dl=max(length(D),1.);vec3 dir=D/dl;
-    vec3 tg=normalize(vec3(-dir.y,dir.x,0.)+1e-4);
-    float g=smoothstep(0.,T0,uBoom);g*=g;
-    float rr=(8.+30.*r.x)+420.*(1.-g)*(0.35+0.65*r.y);
-    float trem=smoothstep(T0-0.1,T0,uBoom);
-    rr*=1.+trem*0.45*sin(uBoom*95.+r.x*40.);
-    float sw=(250.+2600.*g)*(0.6+0.4*r.z)*(1.-trem*0.7);
-    float k=30.+170.*g;
-    vec3 ai=(C+dir*rr-P)*k+(tg*sw-v)*9.;
-    float imp=1.-smoothstep(T1-0.03,T1+0.06,uBoom);
-    a=mix(a,ai,imp);
-    float ex=smoothstep(T1,T1+0.05,uBoom)*(1.-smoothstep(T1+0.1,T1+0.3,uBoom));
-    vec3 bd=normalize(vec3(r2.x-0.5,r2.y-0.5,(r2.z-0.5)*0.7)+dir*0.2);
-    a+=bd*ex*(34000.+34000.*r.y);}
+  // ending glitch: implode straight in, explode straight out, hang while the colours
+  // flicker (done in the page script), then snap back into the letters
+  if(uBoom>=0.){vec3 C=vec3(uOrigin,0.);vec3 D=P-C;float dl=max(length(D),1.);vec3 dir=D/dl;
+    float b=uBoom;
+    if(b<0.55){float g=smoothstep(0.,0.55,b);float k=30.+260.*g*g;
+      a=(C+dir*(4.+22.*r.x)-P)*k-2.*sqrt(k)*v;}
+    else if(b<1.45){
+      // straight out along each grain's own direction, stopping near the screen edge
+      vec2 od=normalize(dir.xy+(r2.xy-0.5)*0.2+1e-4);
+      float ex=od.x>0.?(uSize.x-C.x)/od.x:C.x/max(-od.x,1e-4);
+      float ey=od.y>0.?(uSize.y-C.y)/od.y:C.y/max(-od.y,1e-4);
+      vec3 T=vec3(C.xy+od*min(ex,ey)*(0.72+0.24*r.y),(r2.z-0.5)*uD*0.15);
+      float k=mix(900.,160.,smoothstep(0.55,0.75,b));
+      a=(T-P)*k-2.*sqrt(k)*v;}
+    else {float k=260.;a=-o*k-2.*sqrt(k)*v;}}
   v+=a*uDt; float sp=length(v); float cap=uBoom>=0.?4400.:2600.; if(sp>cap) v*=cap/sp;
   o+=v*uDt;
   if(f<0.002&&length(o)<1.1&&wait<=0.){o=vec3(0.);v=vec3(0.);}

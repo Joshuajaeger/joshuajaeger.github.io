@@ -11,9 +11,10 @@ import { createSwarm, type Swarm } from './swarm';
  *    finger and the flock follows (touches don't land it, it lands on its own).
  * 3. After four flights the title turns shy and skips instantly away from the pointer
  *    (or from a finger touching it: 8 skips on touch screens, 4 with a mouse).
- * 4. After four skips it becomes a terminal and types a question. Five seconds later it
- *    spirals into a cyan and neon-pink vortex, explodes, and fades into nothing.
- * 5. The title fades back in and the game starts over.
+ * 4. After the skips it becomes a terminal and types a question. Five seconds later it
+ *    implodes, explodes straight out to the edges in cyan and neon pink, flickers like a
+ *    glitch, and snaps back together as the title.
+ * 5. The game starts over.
  */
 
 // ---------------------------------------------------------------- settings
@@ -32,9 +33,9 @@ const SKIPS = 4;
 const SKIPS_TOUCH = 8;
 /** The question the terminal types. */
 const QUESTION = 'do you miss to play with me?';
-/** Wait after typing before the vortex, in ms. */
+/** Wait after typing before the ending glitch, in ms. */
 const BEFORE_BOOM = 5_000;
-/** Accent colours for the vortex explosion. */
+/** Accent colours for the ending glitch. */
 const CYAN = '#00e5ff';
 const PINK = '#ff2bd6';
 
@@ -123,42 +124,61 @@ function skipAway(px: number, py: number): void {
   moveTitle(x - baseX, y - baseY);
 }
 
-// ---------------------------------------------------------------- terminal and vortex
+// ---------------------------------------------------------------- terminal and ending glitch
 
-function resetRound(): void {
+function resetRound(fadeIn = true): void {
   title.classList.remove('term');
   title.textContent = ORIGINAL;
   moveTitle(0, 0);
-  title.style.opacity = '0';
-  title.style.transition = 'opacity .8s';
-  requestAnimationFrame(() => requestAnimationFrame(() => { title.style.opacity = '1'; }));
+  if (fadeIn) {
+    title.style.opacity = '0';
+    title.style.transition = 'opacity .8s';
+    requestAnimationFrame(() => requestAnimationFrame(() => { title.style.opacity = '1'; }));
+  }
   flying = false; flights = 0; skips = 0; terminalMode = false; taps = 0;
   hoverNeeded = HOVER_WAIT[0];
   busyUntil = Date.now() + 900;
   landedAt = 0;
 }
 
-function vortex(): void {
+/** Moments (seconds into the ending, by the animation's clock) when the particles blink off. */
+const FLICKER_OFF: [number, number][] = [[1.0, 1.06], [1.14, 1.19], [1.27, 1.32]];
+
+/**
+ * The ending glitch: the question implodes straight into its centre, explodes straight out
+ * to the sides of the screen, flickers cyan and pink 2-3 times, then snaps back together
+ * as the title.
+ */
+function glitch(): void {
   title.querySelector('.cur')?.remove();
   const s = swarm;
   if (!s) { resetRound(); return; }
-  s.tint(1); // colour and vortex
+  s.tint(1); // cyan and pink, with the implode/explode motion
   s.fly();
   flying = true;
   const canvas = [...document.querySelectorAll<HTMLCanvasElement>('body > canvas')].pop();
   const started = Date.now();
-  let fading = false;
-  // follow the animation's own clock: fade right after the explosion, then clear everything
+  let swapped = false;
   const tick = () => {
     const t = s.flightTime(), late = Date.now() - started > 9_000;
-    if (!fading && (t > 1.7 || late)) {
-      fading = true;
-      if (canvas) { canvas.style.transition = 'opacity .9s'; canvas.style.opacity = '0'; }
+    // while the particles are out at the edges, the text underneath becomes the title again
+    if (!swapped && t > 0.62) {
+      swapped = true;
+      title.classList.remove('term');
+      title.textContent = ORIGINAL;
+      s.refresh();
     }
-    if (fading && (t > 2.75 || t < 0 || late)) {
-      resetRound();
+    if (canvas) {
+      const off = FLICKER_OFF.some(([a, b]) => t >= a && t < b);
+      canvas.style.opacity = off ? '0' : '';
+      canvas.style.transform = off || (t > 0.98 && t < 1.34 && Math.random() < 0.35)
+        ? `translate(${(Math.random() - 0.5) * 14}px, ${(Math.random() - 0.5) * 6}px)` : '';
+    }
+    // back in the letters: hand over to the real text
+    if (t > 1.95 || t < 0 || late) {
+      if (canvas) { canvas.style.opacity = ''; canvas.style.transform = ''; }
+      resetRound(false);
       s.stop();
-      setTimeout(() => { if (canvas) { canvas.style.transition = 'none'; canvas.style.opacity = ''; } }, 120);
       return;
     }
     requestAnimationFrame(tick);
@@ -182,7 +202,7 @@ function terminal(): void {
       text.data += QUESTION[i++];
       setTimeout(type, 55 + Math.random() * 95);
     } else {
-      setTimeout(vortex, BEFORE_BOOM);
+      setTimeout(glitch, BEFORE_BOOM);
     }
   };
   setTimeout(type, 1100);

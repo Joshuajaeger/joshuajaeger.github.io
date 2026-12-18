@@ -16,7 +16,12 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
-html, body { height: 100%; }
+html, body {
+  height: 100%;
+  /* let a finger drag the flock instead of scrolling or zooming the page */
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
 
 body {
   margin: 0;

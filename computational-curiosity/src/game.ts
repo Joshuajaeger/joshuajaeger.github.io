@@ -7,7 +7,10 @@ import { createSwarm, type Swarm } from './swarm';
  * 2. Rest the pointer on the title to send it flying as a black flock. The hover needed
  *    before each of the four flights is 10, 5, 5, then 2 seconds. A flight lasts 10 s the
  *    first time, then 5-20 s; a click on empty space lands it early.
- * 3. After four flights the title turns shy and skips instantly away from the pointer.
+ *    On touch screens: tap the title 3, 2, 2, then 1 times instead; while it flies, drag a
+ *    finger and the flock follows (touches don't land it, it lands on its own).
+ * 3. After four flights the title turns shy and skips instantly away from the pointer
+ *    (or from a finger touching it).
  * 4. After four skips it becomes a terminal and types a question. Five seconds later it
  *    spirals into a cyan and neon-pink vortex, explodes, and fades into nothing.
  * 5. The title fades back in and the game starts over.
@@ -17,6 +20,10 @@ import { createSwarm, type Swarm } from './swarm';
 
 /** Hover needed before each of the four flights, in ms. */
 const HOVER_WAIT = [10_000, 5_000, 5_000, 2_000];
+/** Touch screens: taps on the title needed before each of the four flights. */
+const TAPS = [3, 2, 2, 1];
+/** Taps further apart than this (ms) start counting again. */
+const TAP_GAP = 1_500;
 /** First flight length, then a random length for the later ones, in ms. */
 const FIRST_FLIGHT = 10_000;
 const laterFlight = () => 5_000 + Math.random() * 15_000;
@@ -41,6 +48,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     swarm = createSwarm({
       targets: title,
       trigger: 'land',
+      touchLands: false, // on phones a touch is for dragging the flock, not landing it
       tint: [CYAN, PINK],
       tintStrength: 0,
       maxGrains: innerWidth < 700 ? 350_000 : 900_000,
@@ -63,6 +71,8 @@ let landedAt = 0;
 let lastSkip = 0;
 let busyUntil = 0;
 let hoverNeeded = HOVER_WAIT[0];
+let taps = 0;            // touch: taps on the title so far
+let lastTap = 0;
 
 const cancelHover = () => { clearTimeout(hoverTimer); hoverTimer = 0; };
 
@@ -81,6 +91,7 @@ function landed(): void {
   clearTimeout(flightTimer);
   hoverNeeded = HOVER_WAIT[flights] ?? laterFlight();
   landedAt = Date.now();
+  taps = 0;
 }
 
 function startFlight(): void {
@@ -120,7 +131,7 @@ function resetRound(): void {
   title.style.opacity = '0';
   title.style.transition = 'opacity .8s';
   requestAnimationFrame(() => requestAnimationFrame(() => { title.style.opacity = '1'; }));
-  flying = false; flights = 0; skips = 0; terminalMode = false;
+  flying = false; flights = 0; skips = 0; terminalMode = false; taps = 0;
   hoverNeeded = HOVER_WAIT[0];
   busyUntil = Date.now() + 900;
   landedAt = 0;
@@ -192,13 +203,22 @@ function onPointer(e: PointerEvent): void {
     }
     return;
   }
+  if (e.pointerType !== 'mouse') {
+    // touch screens have no hover: count taps on the title instead
+    if (e.type !== 'pointerdown') return;
+    const now = Date.now();
+    if (now - lastTap > TAP_GAP) taps = 0;
+    lastTap = now;
+    if (++taps >= (TAPS[flights] ?? 1)) { taps = 0; startFlight(); }
+    return;
+  }
   if (!hoverTimer) hoverTimer = window.setTimeout(startFlight, hoverNeeded);
 }
 
 addEventListener('pointermove', onPointer);
 addEventListener('pointerdown', onPointer);
-// a click on empty space lands a flight early (the swarm does the landing itself)
-addEventListener('pointerdown', e => { if (flying && !terminalMode && !title.contains(e.target as Node)) landed(); });
+// a mouse click on empty space lands a flight early (the swarm does the landing itself)
+addEventListener('pointerdown', e => { if (flying && !terminalMode && e.pointerType === 'mouse' && !title.contains(e.target as Node)) landed(); });
 addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') cancelHover(); });
 addEventListener('pointercancel', cancelHover);
 document.documentElement.addEventListener('mouseleave', cancelHover);

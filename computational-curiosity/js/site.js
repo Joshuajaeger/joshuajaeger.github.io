@@ -603,8 +603,9 @@ void main(){
       const el = e.target;
       if (isTarget(el) || mode === "fly") ptr.strike = mode === "fly" ? 1 : 0;
       if (trigger === "none" || isTarget(el) || el.closest("a,button,input,textarea,select,label,[contenteditable]")) return;
-      if (mode === "fly") land();
-      else if (mode === "rest" && trigger === "click") fly();
+      if (mode === "fly") {
+        if (e.pointerType === "mouse" || opts.touchLands !== false) land();
+      } else if (mode === "rest" && trigger === "click") fly();
     };
     const onInput = (e) => {
       if (!isTarget(e.target)) return;
@@ -726,6 +727,8 @@ void main(){
 
   // src/game.ts
   var HOVER_WAIT = [1e4, 5e3, 5e3, 2e3];
+  var TAPS = [3, 2, 2, 1];
+  var TAP_GAP = 1500;
   var FIRST_FLIGHT = 1e4;
   var laterFlight = () => 5e3 + Math.random() * 15e3;
   var SKIPS = 4;
@@ -741,6 +744,8 @@ void main(){
       swarm = createSwarm({
         targets: title,
         trigger: "land",
+        touchLands: false,
+        // on phones a touch is for dragging the flock, not landing it
         tint: [CYAN, PINK],
         tintStrength: 0,
         maxGrains: innerWidth < 700 ? 35e4 : 9e5
@@ -760,6 +765,8 @@ void main(){
   var lastSkip = 0;
   var busyUntil = 0;
   var hoverNeeded = HOVER_WAIT[0];
+  var taps = 0;
+  var lastTap = 0;
   var cancelHover = () => {
     clearTimeout(hoverTimer);
     hoverTimer = 0;
@@ -777,6 +784,7 @@ void main(){
     clearTimeout(flightTimer);
     hoverNeeded = HOVER_WAIT[flights] ?? laterFlight();
     landedAt = Date.now();
+    taps = 0;
   }
   function startFlight() {
     hoverTimer = 0;
@@ -825,6 +833,7 @@ void main(){
     flights = 0;
     skips = 0;
     terminalMode = false;
+    taps = 0;
     hoverNeeded = HOVER_WAIT[0];
     busyUntil = Date.now() + 900;
     landedAt = 0;
@@ -906,12 +915,23 @@ void main(){
       }
       return;
     }
+    if (e.pointerType !== "mouse") {
+      if (e.type !== "pointerdown") return;
+      const now = Date.now();
+      if (now - lastTap > TAP_GAP) taps = 0;
+      lastTap = now;
+      if (++taps >= (TAPS[flights] ?? 1)) {
+        taps = 0;
+        startFlight();
+      }
+      return;
+    }
     if (!hoverTimer) hoverTimer = window.setTimeout(startFlight, hoverNeeded);
   }
   addEventListener("pointermove", onPointer);
   addEventListener("pointerdown", onPointer);
   addEventListener("pointerdown", (e) => {
-    if (flying && !terminalMode && !title.contains(e.target)) landed();
+    if (flying && !terminalMode && e.pointerType === "mouse" && !title.contains(e.target)) landed();
   });
   addEventListener("pointerup", (e) => {
     if (e.pointerType !== "mouse") cancelHover();

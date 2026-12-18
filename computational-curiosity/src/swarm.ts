@@ -33,6 +33,8 @@ export interface SwarmOptions {
   introMs?: number;
   /** While flying, the flock follows the pointer. Default true. */
   chase?: boolean;
+  /** Whether a touch (not a mouse click) on empty space lands a flight. Default true. */
+  touchLands?: boolean;
   /** Upper bound on grains; lower it for weak GPUs. Default 900 000. */
   maxGrains?: number;
   /** Two CSS colours the grains take on while in flight, e.g. ['#00e5ff', '#ff2bd6']. */
@@ -426,7 +428,8 @@ export function createSwarm(opts: SwarmOptions): Swarm | null {
     const el = e.target as Element;
     if (isTarget(el) || mode === 'fly') ptr.strike = mode === 'fly' ? 1 : 0;
     if (trigger === 'none' || isTarget(el) || el.closest('a,button,input,textarea,select,label,[contenteditable]')) return;
-    if (mode === 'fly') land(); else if (mode === 'rest' && trigger === 'click') fly();
+    if (mode === 'fly') { if (e.pointerType === 'mouse' || opts.touchLands !== false) land(); }
+    else if (mode === 'rest' && trigger === 'click') fly();
   };
   const onInput = (e: Event) => {
     if (!isTarget(e.target)) return;

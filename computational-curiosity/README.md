@@ -43,7 +43,8 @@ The game's settings are at the top of `src/game.ts`:
 | Setting | Default | What it does |
 |---|---|---|
 | `HOVER_WAIT` | `[10000, 5000, 5000, 2000]` | Hover needed before each of the 4 flights (ms) |
-| `TAPS` | `[4, 3, 7, 11]` | On touch screens: taps on the title before each flight |
+| `TAPS` | `[4, 3, 7]` | On touch screens: taps on the title before each of the 3 flights |
+| `SHY_TAPS` | `11` | On touch screens: the tap that makes the first skip |
 | `TAP_GAP` | `1500` | Taps further apart than this (ms) start counting again |
 | `FIRST_FLIGHT` | `10000` | Length of the first flight (ms) |
 | `laterFlight()` | 5–20 s | Length of later flights |

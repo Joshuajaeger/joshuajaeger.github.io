@@ -728,7 +728,8 @@ void main(){
 
   // src/game.ts
   var HOVER_WAIT = [1e4, 5e3, 5e3, 2e3];
-  var TAPS = [4, 3, 7, 11];
+  var TAPS = [4, 3, 7];
+  var SHY_TAPS = 11;
   var TAP_GAP = 1500;
   var FIRST_FLIGHT = 1e4;
   var laterFlight = () => 5e3 + Math.random() * 15e3;
@@ -909,25 +910,30 @@ void main(){
       cancelHover();
       return;
     }
-    if (flights >= 4) {
+    const touch = e.pointerType !== "mouse";
+    if (touch && e.type !== "pointerdown") return;
+    const now = Date.now();
+    if (flights >= (touch ? TAPS.length : HOVER_WAIT.length)) {
       cancelHover();
-      const now = Date.now();
-      if (now - landedAt > 4500 && now - lastSkip > 150) {
-        lastSkip = now;
-        skipAway(e.clientX, e.clientY);
-        if (++skips >= (e.pointerType === "mouse" ? SKIPS : SKIPS_TOUCH)) {
-          terminalMode = true;
-          setTimeout(terminal, 700);
-        }
+      if (now - landedAt <= 4500 || now - lastSkip <= 150) return;
+      if (touch && skips === 0) {
+        if (now - lastTap > TAP_GAP) taps = 0;
+        lastTap = now;
+        if (++taps < SHY_TAPS) return;
+        taps = 0;
+      }
+      lastSkip = now;
+      skipAway(e.clientX, e.clientY);
+      if (++skips >= (touch ? SKIPS_TOUCH : SKIPS)) {
+        terminalMode = true;
+        setTimeout(terminal, 700);
       }
       return;
     }
-    if (e.pointerType !== "mouse") {
-      if (e.type !== "pointerdown") return;
-      const now = Date.now();
+    if (touch) {
       if (now - lastTap > TAP_GAP) taps = 0;
       lastTap = now;
-      if (++taps >= (TAPS[flights] ?? 1)) {
+      if (++taps >= TAPS[flights]) {
         taps = 0;
         startFlight();
       }

@@ -7,10 +7,10 @@ import { createSwarm, type Swarm } from './swarm';
  * 2. Rest the pointer on the title to send it flying as a black flock. The hover needed
  *    before each of the four flights is 10, 5, 5, then 2 seconds. A flight lasts 10 s the
  *    first time, then 5-20 s; a click on empty space lands it early.
- *    On touch screens: tap the title 4, 3, 7, then 11 times instead; while it flies, drag a
- *    finger and the flock follows (touches don't land it, it lands on its own).
- * 3. After four flights the title turns shy and skips instantly away from the pointer
- *    (or from a finger touching it: 8 skips on touch screens, 4 with a mouse).
+ *    On touch screens there are three flights, started by tapping the title 4, 3, then 7
+ *    times; while it flies, drag a finger and the flock follows (it lands on its own).
+ * 3. Then the title turns shy and skips instantly away from the pointer (4 skips). On touch
+ *    screens the 11th tap in a row makes the first skip, then every touch does (8 skips).
  * 4. After the skips it becomes a terminal and types a question. Five seconds later it
  *    implodes, explodes straight out to the edges in cyan and neon pink, snaps back
  *    together as the title, and the title glitches: cyan/pink copies tear off sideways.
@@ -21,8 +21,10 @@ import { createSwarm, type Swarm } from './swarm';
 
 /** Hover needed before each of the four flights, in ms. */
 const HOVER_WAIT = [10_000, 5_000, 5_000, 2_000];
-/** Touch screens: taps on the title needed before each of the four flights. */
-const TAPS = [4, 3, 7, 11];
+/** Touch screens: taps on the title needed before each of the three flights. */
+const TAPS = [4, 3, 7];
+/** Touch screens: after the flights, the title skips away for the first time on this tap. */
+const SHY_TAPS = 11;
 /** Taps further apart than this (ms) start counting again. */
 const TAP_GAP = 1_500;
 /** First flight length, then a random length for the later ones, in ms. */
@@ -217,24 +219,30 @@ function terminal(): void {
 function onPointer(e: PointerEvent): void {
   if (flying || terminalMode || Date.now() < busyUntil) return;
   if (!overTitle(e.clientX, e.clientY)) { cancelHover(); return; }
-  if (flights >= 4) {
+  const touch = e.pointerType !== 'mouse';
+  if (touch && e.type !== 'pointerdown') return; // touch screens only count taps
+  const now = Date.now();
+  if (flights >= (touch ? TAPS.length : HOVER_WAIT.length)) {
     // shy: skip away (once the last flight has fully landed)
     cancelHover();
-    const now = Date.now();
-    if (now - landedAt > 4_500 && now - lastSkip > 150) {
-      lastSkip = now;
-      skipAway(e.clientX, e.clientY);
-      if (++skips >= (e.pointerType === 'mouse' ? SKIPS : SKIPS_TOUCH)) { terminalMode = true; setTimeout(terminal, 700); }
+    if (now - landedAt <= 4_500 || now - lastSkip <= 150) return;
+    if (touch && skips === 0) {
+      // on touch the first skip only comes on the SHY_TAPS-th tap in a row
+      if (now - lastTap > TAP_GAP) taps = 0;
+      lastTap = now;
+      if (++taps < SHY_TAPS) return;
+      taps = 0;
     }
+    lastSkip = now;
+    skipAway(e.clientX, e.clientY);
+    if (++skips >= (touch ? SKIPS_TOUCH : SKIPS)) { terminalMode = true; setTimeout(terminal, 700); }
     return;
   }
-  if (e.pointerType !== 'mouse') {
+  if (touch) {
     // touch screens have no hover: count taps on the title instead
-    if (e.type !== 'pointerdown') return;
-    const now = Date.now();
     if (now - lastTap > TAP_GAP) taps = 0;
     lastTap = now;
-    if (++taps >= (TAPS[flights] ?? 1)) { taps = 0; startFlight(); }
+    if (++taps >= TAPS[flights]) { taps = 0; startFlight(); }
     return;
   }
   if (!hoverTimer) hoverTimer = window.setTimeout(startFlight, hoverNeeded);

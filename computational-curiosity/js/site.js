@@ -77,13 +77,13 @@ void main(){
   vec3 a=mix(aH,aF,f);
   float lift=f*(1.-f)*4.;
   a+=lift*((r2-0.5)*vec3(2400.,2000.,3200.)+vec3(0.,-1300.,900.));
-  // ending glitch: implode straight in, explode straight out, hang while the colours
-  // flicker (done in the page script), then snap back into the letters
+  // ending: implode straight in, explode straight out to the edges, snap back into the letters
+  // (the page script then runs the chroma glitch on the real text)
   if(uBoom>=0.){vec3 C=vec3(uOrigin,0.);vec3 D=P-C;float dl=max(length(D),1.);vec3 dir=D/dl;
     float b=uBoom;
     if(b<0.55){float g=smoothstep(0.,0.55,b);float k=30.+260.*g*g;
       a=(C+dir*(4.+22.*r.x)-P)*k-2.*sqrt(k)*v;}
-    else if(b<1.45){
+    else if(b<1.0){
       // straight out along each grain's own direction, stopping near the screen edge
       vec2 od=normalize(dir.xy+(r2.xy-0.5)*0.2+1e-4);
       float ex=od.x>0.?(uSize.x-C.x)/od.x:C.x/max(-od.x,1e-4);
@@ -728,7 +728,7 @@ void main(){
 
   // src/game.ts
   var HOVER_WAIT = [1e4, 5e3, 5e3, 2e3];
-  var TAPS = [4, 5, 5, 4];
+  var TAPS = [4, 3, 7, 11];
   var TAP_GAP = 1500;
   var FIRST_FLIGHT = 1e4;
   var laterFlight = () => 5e3 + Math.random() * 15e3;
@@ -736,6 +736,7 @@ void main(){
   var SKIPS_TOUCH = 8;
   var QUESTION = "do you miss to play with me?";
   var BEFORE_BOOM = 5e3;
+  var GLITCH_MS = 1200;
   var CYAN = "#00e5ff";
   var PINK = "#ff2bd6";
   var title = document.getElementById("t");
@@ -842,18 +843,25 @@ void main(){
     busyUntil = Date.now() + 900;
     landedAt = 0;
   }
-  var FLICKER_OFF = [[1, 1.06], [1.14, 1.19], [1.27, 1.32]];
-  function glitch() {
+  function chromaGlitch() {
+    title.dataset.text = title.textContent ?? "";
+    title.classList.remove("zz");
+    void title.offsetWidth;
+    title.classList.add("zz");
+    busyUntil = Date.now() + GLITCH_MS + 300;
+    setTimeout(() => title.classList.remove("zz"), GLITCH_MS);
+  }
+  function ending() {
     title.querySelector(".cur")?.remove();
     const s = swarm;
     if (!s) {
-      resetRound();
+      resetRound(false);
+      chromaGlitch();
       return;
     }
     s.tint(1);
     s.fly();
     flying = true;
-    const canvas = [...document.querySelectorAll("body > canvas")].pop();
     const started = Date.now();
     let swapped = false;
     const tick = () => {
@@ -864,18 +872,10 @@ void main(){
         title.textContent = ORIGINAL;
         s.refresh();
       }
-      if (canvas) {
-        const off = FLICKER_OFF.some(([a, b]) => t >= a && t < b);
-        canvas.style.opacity = off ? "0" : "";
-        canvas.style.transform = off || t > 0.98 && t < 1.34 && Math.random() < 0.35 ? `translate(${(Math.random() - 0.5) * 14}px, ${(Math.random() - 0.5) * 6}px)` : "";
-      }
-      if (t > 1.95 || t < 0 || late) {
-        if (canvas) {
-          canvas.style.opacity = "";
-          canvas.style.transform = "";
-        }
+      if (t > 1.42 || t < 0 || late) {
         resetRound(false);
         s.stop();
+        chromaGlitch();
         return;
       }
       requestAnimationFrame(tick);
@@ -898,7 +898,7 @@ void main(){
         text.data += QUESTION[i++];
         setTimeout(type, 55 + Math.random() * 95);
       } else {
-        setTimeout(glitch, BEFORE_BOOM);
+        setTimeout(ending, BEFORE_BOOM);
       }
     };
     setTimeout(type, 1100);

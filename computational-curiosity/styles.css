@@ -69,6 +69,69 @@ h1 {
 }
 @keyframes blink { 50% { opacity: 0; } }
 
+/* Neon chroma glitch: cyan and pink copies of the title tear off sideways in three bursts.
+   Three bursts over 1.2 s; keep GLITCH_MS in src/game.ts in step with the duration. */
+#t.zz { position: relative; animation: zz-main 1.2s linear both; }
+#t.zz::before,
+#t.zz::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: 0;
+}
+#t.zz::before { color: var(--cyan); animation: zz-cyan 1.2s steps(1, end) both; }
+#t.zz::after  { color: var(--pink); animation: zz-pink 1.2s steps(1, end) both; }
+
+@keyframes zz-cyan {
+  0%   { opacity: 1; transform: translate(-.07em, 0);    clip-path: inset(0 0 58% 0); }
+  4%   { opacity: 1; transform: translate(-.03em, .01em); clip-path: inset(40% 0 22% 0); }
+  8%   { opacity: 1; transform: translate(-.09em, 0);    clip-path: inset(70% 0 0 0); }
+  12%  { opacity: 1; transform: translate(-.04em, 0);    clip-path: inset(0 0 0 0); }
+  16%  { opacity: 0; }
+  36%  { opacity: 1; transform: translate(-.05em, 0);    clip-path: inset(20% 0 45% 0); }
+  40%  { opacity: 1; transform: translate(-.1em, -.01em); clip-path: inset(0 0 72% 0); }
+  44%  { opacity: 1; transform: translate(-.03em, 0);    clip-path: inset(55% 0 10% 0); }
+  48%  { opacity: 0; }
+  68%  { opacity: 1; transform: translate(-.06em, 0);    clip-path: inset(0 0 0 0); }
+  72%  { opacity: 1; transform: translate(-.02em, 0);    clip-path: inset(35% 0 35% 0); }
+  76%  { opacity: 0; }
+  100% { opacity: 0; transform: none; clip-path: none; }
+}
+@keyframes zz-pink {
+  0%   { opacity: 1; transform: translate(.07em, 0);     clip-path: inset(45% 0 0 0); }
+  4%   { opacity: 1; transform: translate(.1em, -.01em); clip-path: inset(0 0 62% 0); }
+  8%   { opacity: 1; transform: translate(.04em, 0);     clip-path: inset(25% 0 40% 0); }
+  12%  { opacity: 1; transform: translate(.06em, 0);     clip-path: inset(0 0 0 0); }
+  16%  { opacity: 0; }
+  36%  { opacity: 1; transform: translate(.08em, 0);     clip-path: inset(60% 0 5% 0); }
+  40%  { opacity: 1; transform: translate(.03em, .01em); clip-path: inset(10% 0 50% 0); }
+  44%  { opacity: 1; transform: translate(.11em, 0);    clip-path: inset(0 0 0 0); }
+  48%  { opacity: 0; }
+  68%  { opacity: 1; transform: translate(.05em, 0);     clip-path: inset(50% 0 15% 0); }
+  72%  { opacity: 1; transform: translate(.09em, 0);     clip-path: inset(0 0 40% 0); }
+  76%  { opacity: 0; }
+  100% { opacity: 0; transform: none; clip-path: none; }
+}
+/* the black text itself jolts and its slices skip sideways during each burst */
+@keyframes zz-main {
+  0%   { transform: translate(.02em, 0) skewX(-6deg); clip-path: inset(0 0 0 0); }
+  3%   { transform: translate(-.03em, 0);              clip-path: polygon(0 0,100% 0,100% 38%,0 38%,0 44%,100% 44%,100% 100%,0 100%); }
+  6%   { transform: translate(.01em, 0) skewX(4deg); }
+  10%  { transform: translate(-.02em, 0); clip-path: inset(0 0 0 0); }
+  14%  { transform: none; }
+  36%  { transform: translate(-.03em, 0) skewX(5deg); }
+  40%  { transform: translate(.03em, 0); clip-path: polygon(0 0,100% 0,100% 60%,0 60%,0 66%,100% 66%,100% 100%,0 100%); }
+  44%  { transform: translate(-.01em, 0); clip-path: inset(0 0 0 0); }
+  47%  { transform: none; }
+  68%  { transform: translate(.025em, 0) skewX(-4deg); }
+  72%  { transform: translate(-.015em, 0); }
+  75%  { transform: none; }
+  100% { transform: none; clip-path: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

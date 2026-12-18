@@ -7,13 +7,13 @@ import { createSwarm, type Swarm } from './swarm';
  * 2. Rest the pointer on the title to send it flying as a black flock. The hover needed
  *    before each of the four flights is 10, 5, 5, then 2 seconds. A flight lasts 10 s the
  *    first time, then 5-20 s; a click on empty space lands it early.
- *    On touch screens: tap the title 4, 5, 5, then 4 times instead; while it flies, drag a
+ *    On touch screens: tap the title 4, 3, 7, then 11 times instead; while it flies, drag a
  *    finger and the flock follows (touches don't land it, it lands on its own).
  * 3. After four flights the title turns shy and skips instantly away from the pointer
  *    (or from a finger touching it: 8 skips on touch screens, 4 with a mouse).
  * 4. After the skips it becomes a terminal and types a question. Five seconds later it
- *    implodes, explodes straight out to the edges in cyan and neon pink, flickers like a
- *    glitch, and snaps back together as the title.
+ *    implodes, explodes straight out to the edges in cyan and neon pink, snaps back
+ *    together as the title, and the title glitches: cyan/pink copies tear off sideways.
  * 5. The game starts over.
  */
 
@@ -22,7 +22,7 @@ import { createSwarm, type Swarm } from './swarm';
 /** Hover needed before each of the four flights, in ms. */
 const HOVER_WAIT = [10_000, 5_000, 5_000, 2_000];
 /** Touch screens: taps on the title needed before each of the four flights. */
-const TAPS = [4, 5, 5, 4];
+const TAPS = [4, 3, 7, 11];
 /** Taps further apart than this (ms) start counting again. */
 const TAP_GAP = 1_500;
 /** First flight length, then a random length for the later ones, in ms. */
@@ -33,9 +33,11 @@ const SKIPS = 4;
 const SKIPS_TOUCH = 8;
 /** The question the terminal types. */
 const QUESTION = 'do you miss to play with me?';
-/** Wait after typing before the ending glitch, in ms. */
+/** Wait after typing before the ending, in ms. */
 const BEFORE_BOOM = 5_000;
-/** Accent colours for the ending glitch. */
+/** Length of the cyan/pink chroma glitch on the title, in ms (match .zz in styles.css). */
+const GLITCH_MS = 1_200;
+/** Accent colours for the ending. */
 const CYAN = '#00e5ff';
 const PINK = '#ff2bd6';
 
@@ -141,22 +143,30 @@ function resetRound(fadeIn = true): void {
   landedAt = 0;
 }
 
-/** Moments (seconds into the ending, by the animation's clock) when the particles blink off. */
-const FLICKER_OFF: [number, number][] = [[1.0, 1.06], [1.14, 1.19], [1.27, 1.32]];
+/**
+ * Neon chroma glitch on the real title: cyan and pink copies tear off sideways in three
+ * short bursts ("zzz zzz zzz"), then it settles. The look is the .zz class in styles.css.
+ */
+function chromaGlitch(): void {
+  title.dataset.text = title.textContent ?? '';
+  title.classList.remove('zz');
+  void title.offsetWidth; // restart the animation
+  title.classList.add('zz');
+  busyUntil = Date.now() + GLITCH_MS + 300;
+  setTimeout(() => title.classList.remove('zz'), GLITCH_MS);
+}
 
 /**
- * The ending glitch: the question implodes straight into its centre, explodes straight out
- * to the sides of the screen, flickers cyan and pink 2-3 times, then snaps back together
- * as the title.
+ * The ending: the question implodes straight into its centre, explodes straight out to the
+ * edges in cyan and pink, rushes back together as the title, and the title glitches.
  */
-function glitch(): void {
+function ending(): void {
   title.querySelector('.cur')?.remove();
   const s = swarm;
-  if (!s) { resetRound(); return; }
+  if (!s) { resetRound(false); chromaGlitch(); return; }
   s.tint(1); // cyan and pink, with the implode/explode motion
   s.fly();
   flying = true;
-  const canvas = [...document.querySelectorAll<HTMLCanvasElement>('body > canvas')].pop();
   const started = Date.now();
   let swapped = false;
   const tick = () => {
@@ -168,17 +178,11 @@ function glitch(): void {
       title.textContent = ORIGINAL;
       s.refresh();
     }
-    if (canvas) {
-      const off = FLICKER_OFF.some(([a, b]) => t >= a && t < b);
-      canvas.style.opacity = off ? '0' : '';
-      canvas.style.transform = off || (t > 0.98 && t < 1.34 && Math.random() < 0.35)
-        ? `translate(${(Math.random() - 0.5) * 14}px, ${(Math.random() - 0.5) * 6}px)` : '';
-    }
-    // back in the letters: hand over to the real text
-    if (t > 1.95 || t < 0 || late) {
-      if (canvas) { canvas.style.opacity = ''; canvas.style.transform = ''; }
+    // back in the letters: hand over to the real text, which glitches
+    if (t > 1.42 || t < 0 || late) {
       resetRound(false);
       s.stop();
+      chromaGlitch();
       return;
     }
     requestAnimationFrame(tick);
@@ -202,7 +206,7 @@ function terminal(): void {
       text.data += QUESTION[i++];
       setTimeout(type, 55 + Math.random() * 95);
     } else {
-      setTimeout(glitch, BEFORE_BOOM);
+      setTimeout(ending, BEFORE_BOOM);
     }
   };
   setTimeout(type, 1100);

@@ -43,13 +43,14 @@ The game's settings are at the top of `src/game.ts`:
 | Setting | Default | What it does |
 |---|---|---|
 | `HOVER_WAIT` | `[10000, 5000, 5000, 2000]` | Hover needed before each of the 4 flights (ms) |
-| `TAPS` | `[4, 5, 5, 4]` | On touch screens: taps on the title before each flight |
+| `TAPS` | `[4, 3, 7, 11]` | On touch screens: taps on the title before each flight |
 | `TAP_GAP` | `1500` | Taps further apart than this (ms) start counting again |
 | `FIRST_FLIGHT` | `10000` | Length of the first flight (ms) |
 | `laterFlight()` | 5–20 s | Length of later flights |
 | `SKIPS` / `SKIPS_TOUCH` | `4` / `8` | Skips away before the terminal (mouse / touch screen) |
 | `QUESTION` | `do you miss to play with me?` | What the terminal types |
-| `BEFORE_BOOM` | `5000` | Pause after typing before the ending glitch (ms) |
+| `BEFORE_BOOM` | `5000` | Pause after typing before the ending (ms) |
+| `GLITCH_MS` | `1200` | Length of the cyan/pink chroma glitch on the title (ms); the look is `.zz` in `styles.css` |
 | `CYAN`, `PINK` | `#00e5ff`, `#ff2bd6` | Vortex colours |
 
 Page colours are CSS variables at the top of `styles.css` (`--bg`, `--ink`, `--cyan`, `--pink`).

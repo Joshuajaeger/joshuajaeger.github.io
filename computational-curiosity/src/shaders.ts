@@ -81,13 +81,13 @@ void main(){
   vec3 a=mix(aH,aF,f);
   float lift=f*(1.-f)*4.;
   a+=lift*((r2-0.5)*vec3(2400.,2000.,3200.)+vec3(0.,-1300.,900.));
-  // ending glitch: implode straight in, explode straight out, hang while the colours
-  // flicker (done in the page script), then snap back into the letters
+  // ending: implode straight in, explode straight out to the edges, snap back into the letters
+  // (the page script then runs the chroma glitch on the real text)
   if(uBoom>=0.){vec3 C=vec3(uOrigin,0.);vec3 D=P-C;float dl=max(length(D),1.);vec3 dir=D/dl;
     float b=uBoom;
     if(b<0.55){float g=smoothstep(0.,0.55,b);float k=30.+260.*g*g;
       a=(C+dir*(4.+22.*r.x)-P)*k-2.*sqrt(k)*v;}
-    else if(b<1.45){
+    else if(b<1.0){
       // straight out along each grain's own direction, stopping near the screen edge
       vec2 od=normalize(dir.xy+(r2.xy-0.5)*0.2+1e-4);
       float ex=od.x>0.?(uSize.x-C.x)/od.x:C.x/max(-od.x,1e-4);

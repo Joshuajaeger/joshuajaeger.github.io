@@ -43,15 +43,16 @@ The game's settings are at the top of `src/game.ts`:
 | Setting | Default | What it does |
 |---|---|---|
 | `HOVER_WAIT` | `[10000, 5000, 5000, 2000]` | Hover needed before each of the 4 flights (ms) |
-| `TAPS` | `[4, 3, 7]` | On touch screens: taps on the title before each of the 3 flights |
-| `SHY_TAPS` | `11` | On touch screens: the tap that makes the first skip |
+| `TAPS` | `[2, 4, 7]` | On touch screens: taps on the title before each of the 3 flights |
+| `SHY_TAPS` | `8` | On touch screens: the tap that makes the first skip |
 | `TAP_GAP` | `1500` | Taps further apart than this (ms) start counting again |
 | `FIRST_FLIGHT` | `10000` | Length of the first flight (ms) |
 | `laterFlight()` | 5–20 s | Length of later flights |
 | `SKIPS` / `SKIPS_TOUCH` | `4` / `8` | Skips away before the terminal (mouse / touch screen) |
 | `QUESTION` | `do you miss to play with me?` | What the terminal types |
 | `BEFORE_BOOM` | `5000` | Pause after typing before the ending (ms) |
-| `GLITCH_MS` | `1200` | Length of the cyan/pink chroma glitch on the title (ms); the look is `.zz` in `styles.css` |
+| `BREAK_MS` | `2000` | Empty screen after the explosion before the title returns (ms) |
+| `GLITCH_MS` | `1400` | Length of the cyan/pink chroma glitch on the title (ms); the look is `.zz` in `styles.css` |
 | `CYAN`, `PINK` | `#00e5ff`, `#ff2bd6` | Vortex colours |
 
 Page colours are CSS variables at the top of `styles.css` (`--bg`, `--ink`, `--cyan`, `--pink`).

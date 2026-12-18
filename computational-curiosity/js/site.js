@@ -77,21 +77,17 @@ void main(){
   vec3 a=mix(aH,aF,f);
   float lift=f*(1.-f)*4.;
   a+=lift*((r2-0.5)*vec3(2400.,2000.,3200.)+vec3(0.,-1300.,900.));
-  // ending: implode straight in, explode straight out to the edges, snap back into the letters
-  // (the page script then runs the chroma glitch on the real text)
+  // ending: implode straight in, hold the knot (trembling), then BAM - straight out, off the
+  // screen and gone (the page script then brings the title back with a chroma glitch)
   if(uBoom>=0.){vec3 C=vec3(uOrigin,0.);vec3 D=P-C;float dl=max(length(D),1.);vec3 dir=D/dl;
     float b=uBoom;
     if(b<0.55){float g=smoothstep(0.,0.55,b);float k=30.+260.*g*g;
       a=(C+dir*(4.+22.*r.x)-P)*k-2.*sqrt(k)*v;}
-    else if(b<1.0){
-      // straight out along each grain's own direction, stopping near the screen edge
-      vec2 od=normalize(dir.xy+(r2.xy-0.5)*0.2+1e-4);
-      float ex=od.x>0.?(uSize.x-C.x)/od.x:C.x/max(-od.x,1e-4);
-      float ey=od.y>0.?(uSize.y-C.y)/od.y:C.y/max(-od.y,1e-4);
-      vec3 T=vec3(C.xy+od*min(ex,ey)*(0.72+0.24*r.y),(r2.z-0.5)*uD*0.15);
-      float k=mix(900.,160.,smoothstep(0.55,0.75,b));
-      a=(T-P)*k-2.*sqrt(k)*v;}
-    else {float k=260.;a=-o*k-2.*sqrt(k)*v;}}
+    else if(b<1.25){float k=320.;
+      float rr=(4.+22.*r.x)*(1.+0.35*smoothstep(0.7,1.25,b)*sin(b*90.+r.x*40.));
+      a=(C+dir*rr-P)*k-2.*sqrt(k)*v;}
+    else {vec3 od=normalize(vec3(dir.xy+(r2.xy-0.5)*0.15+1e-4,(r2.z-0.5)*0.5));
+      a=od*((1.-smoothstep(1.25,1.31,b))*(22000.+30000.*r.y)+1800.);}}
   v+=a*uDt; float sp=length(v); float cap=uBoom>=0.?4400.:2600.; if(sp>cap) v*=cap/sp;
   o+=v*uDt;
   if(f<0.002&&length(o)<1.1&&wait<=0.){o=vec3(0.);v=vec3(0.);}
@@ -728,8 +724,8 @@ void main(){
 
   // src/game.ts
   var HOVER_WAIT = [1e4, 5e3, 5e3, 2e3];
-  var TAPS = [4, 3, 7];
-  var SHY_TAPS = 11;
+  var TAPS = [2, 4, 7];
+  var SHY_TAPS = 8;
   var TAP_GAP = 1500;
   var FIRST_FLIGHT = 1e4;
   var laterFlight = () => 5e3 + Math.random() * 15e3;
@@ -737,7 +733,8 @@ void main(){
   var SKIPS_TOUCH = 8;
   var QUESTION = "do you miss to play with me?";
   var BEFORE_BOOM = 5e3;
-  var GLITCH_MS = 1200;
+  var BREAK_MS = 2e3;
+  var GLITCH_MS = 1400;
   var CYAN = "#00e5ff";
   var PINK = "#ff2bd6";
   var title = document.getElementById("t");
@@ -855,28 +852,28 @@ void main(){
   function ending() {
     title.querySelector(".cur")?.remove();
     const s = swarm;
-    if (!s) {
+    const comeBack = () => {
+      title.style.visibility = "hidden";
       resetRound(false);
-      chromaGlitch();
+      busyUntil = Date.now() + BREAK_MS + GLITCH_MS + 300;
+      setTimeout(() => {
+        title.style.visibility = "";
+        chromaGlitch();
+      }, BREAK_MS);
+    };
+    if (!s) {
+      comeBack();
       return;
     }
     s.tint(1);
     s.fly();
     flying = true;
     const started = Date.now();
-    let swapped = false;
     const tick = () => {
       const t = s.flightTime(), late = Date.now() - started > 9e3;
-      if (!swapped && t > 0.62) {
-        swapped = true;
-        title.classList.remove("term");
-        title.textContent = ORIGINAL;
-        s.refresh();
-      }
-      if (t > 1.42 || t < 0 || late) {
-        resetRound(false);
+      if (t > 2.3 || t < 0 || late) {
+        comeBack();
         s.stop();
-        chromaGlitch();
         return;
       }
       requestAnimationFrame(tick);

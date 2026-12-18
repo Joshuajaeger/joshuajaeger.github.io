@@ -7,13 +7,13 @@ import { createSwarm, type Swarm } from './swarm';
  * 2. Rest the pointer on the title to send it flying as a black flock. The hover needed
  *    before each of the four flights is 10, 5, 5, then 2 seconds. A flight lasts 10 s the
  *    first time, then 5-20 s; a click on empty space lands it early.
- *    On touch screens there are three flights, started by tapping the title 4, 3, then 7
+ *    On touch screens there are three flights, started by tapping the title 2, 4, then 7
  *    times; while it flies, drag a finger and the flock follows (it lands on its own).
  * 3. Then the title turns shy and skips instantly away from the pointer (4 skips). On touch
- *    screens the 11th tap in a row makes the first skip, then every touch does (8 skips).
+ *    screens the 8th tap in a row makes the first skip, then every touch does (8 skips).
  * 4. After the skips it becomes a terminal and types a question. Five seconds later it
- *    implodes, explodes straight out to the edges in cyan and neon pink, snaps back
- *    together as the title, and the title glitches: cyan/pink copies tear off sideways.
+ *    implodes in cyan and neon pink, holds, and explodes straight off the screen. After
+ *    two seconds of nothing the title returns with four cyan/pink chroma glitches.
  * 5. The game starts over.
  */
 
@@ -22,9 +22,9 @@ import { createSwarm, type Swarm } from './swarm';
 /** Hover needed before each of the four flights, in ms. */
 const HOVER_WAIT = [10_000, 5_000, 5_000, 2_000];
 /** Touch screens: taps on the title needed before each of the three flights. */
-const TAPS = [4, 3, 7];
+const TAPS = [2, 4, 7];
 /** Touch screens: after the flights, the title skips away for the first time on this tap. */
-const SHY_TAPS = 11;
+const SHY_TAPS = 8;
 /** Taps further apart than this (ms) start counting again. */
 const TAP_GAP = 1_500;
 /** First flight length, then a random length for the later ones, in ms. */
@@ -37,8 +37,10 @@ const SKIPS_TOUCH = 8;
 const QUESTION = 'do you miss to play with me?';
 /** Wait after typing before the ending, in ms. */
 const BEFORE_BOOM = 5_000;
+/** Empty screen between the explosion and the title coming back, in ms. */
+const BREAK_MS = 2_000;
 /** Length of the cyan/pink chroma glitch on the title, in ms (match .zz in styles.css). */
-const GLITCH_MS = 1_200;
+const GLITCH_MS = 1_400;
 /** Accent colours for the ending. */
 const CYAN = '#00e5ff';
 const PINK = '#ff2bd6';
@@ -159,32 +161,29 @@ function chromaGlitch(): void {
 }
 
 /**
- * The ending: the question implodes straight into its centre, explodes straight out to the
- * edges in cyan and pink, rushes back together as the title, and the title glitches.
+ * The ending: the question implodes into its centre, holds there trembling, then BAM - the
+ * particles shoot straight out past the edges and are gone. Two seconds of empty screen,
+ * then the title comes back with four cyan/pink chroma glitches.
  */
 function ending(): void {
   title.querySelector('.cur')?.remove();
   const s = swarm;
-  if (!s) { resetRound(false); chromaGlitch(); return; }
+  const comeBack = () => {
+    title.style.visibility = 'hidden';
+    resetRound(false);
+    busyUntil = Date.now() + BREAK_MS + GLITCH_MS + 300;
+    setTimeout(() => { title.style.visibility = ''; chromaGlitch(); }, BREAK_MS);
+  };
+  if (!s) { comeBack(); return; }
   s.tint(1); // cyan and pink, with the implode/explode motion
   s.fly();
   flying = true;
   const started = Date.now();
-  let swapped = false;
   const tick = () => {
     const t = s.flightTime(), late = Date.now() - started > 9_000;
-    // while the particles are out at the edges, the text underneath becomes the title again
-    if (!swapped && t > 0.62) {
-      swapped = true;
-      title.classList.remove('term');
-      title.textContent = ORIGINAL;
-      s.refresh();
-    }
-    // back in the letters: hand over to the real text, which glitches
-    if (t > 1.42 || t < 0 || late) {
-      resetRound(false);
+    if (t > 2.3 || t < 0 || late) { // everything has flown off the screen
+      comeBack();
       s.stop();
-      chromaGlitch();
       return;
     }
     requestAnimationFrame(tick);

@@ -1,16 +1,1 @@
-{
-  "name": "computational-curiosity",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "description": "One-screen site: a title made of a WebGL2 particle swarm that plays with the pointer.",
-  "scripts": {
-    "build": "tsc --noEmit && esbuild src/game.ts --bundle --format=iife --target=es2020 --outfile=js/site.js",
-    "watch": "esbuild src/game.ts --bundle --format=iife --target=es2020 --outfile=js/site.js --watch",
-    "check": "tsc --noEmit"
-  },
-  "devDependencies": {
-    "esbuild": "^0.24.0",
-    "typescript": "^5.6.0"
-  }
-}
+{"name":"computational-curiosity","version":"1.0.0","private":true,"type":"module","description":"One-screen site: a title made of a WebGL2 particle swarm that plays with the pointer.","scripts":{"build":"tsc --noEmit && esbuild src/game.ts --bundle --format=iife --target=es2020 --outfile=js/site.js","watch":"esbuild src/game.ts --bundle --format=iife --target=es2020 --outfile=js/site.js --watch","check":"tsc --noEmit"},"devDependencies":{"esbuild":"^0.24.0","typescript":"^5.6.0"}}
